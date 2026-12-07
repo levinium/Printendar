@@ -1,0 +1,13 @@
+{
+  "Assets": [
+    {
+      "PackageId": "Printendar",
+      "Version": "0.4.0",
+      "Type": "Full",
+      "FileName": "Printendar-0.4.0-win-arm64-full.nupkg",
+      "SHA1": "7A0EF6044F3653B7112AC3B47202205958EB12D4",
+      "SHA256": "CA8C9D65B9E030B4F501984E24407F208F986347A07D6505C075E1EAB09A978F",
+      "Size": 63540615
+    }
+  ]
+}

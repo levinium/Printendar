@@ -1,0 +1,13 @@
+{
+  "Assets": [
+    {
+      "PackageId": "Printendar",
+      "Version": "0.4.0",
+      "Type": "Full",
+      "FileName": "Printendar-0.4.0-osx-arm64-full.nupkg",
+      "SHA1": "2DD45DE1647813EBD29B2A1D8B8B204CD3027A1C",
+      "SHA256": "D4C0E4D9CC87D1027288D1DEE725DBF781E4766DA8CA53367C14D650629D90B3",
+      "Size": 49988632
+    }
+  ]
+}
