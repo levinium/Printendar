@@ -190,6 +190,23 @@ public class IcsUrlCalendarSourceTests
     }
 
     [Theory]
+    [InlineData(
+        "https://outlook.office365.com/owa/calendar/abc@example.org/123/calendar.html",
+        "https://outlook.office365.com/owa/calendar/abc@example.org/123/calendar.ics")]
+    [InlineData(
+        "webcal://outlook.office365.com/owa/calendar/abc@example.org/123/Calendar.HTML",
+        "https://outlook.office365.com/owa/calendar/abc@example.org/123/calendar.ics")]
+    [InlineData(
+        "https://example.com/calendar.html",
+        "https://example.com/calendar.html")]
+    public void An_Outlook_browser_link_is_swapped_for_its_feed(string pasted, string expected)
+    {
+        // Outlook publishes calendar.html beside calendar.ics and shows the HTML one first.
+        // Fetched as a feed it answers 417; the .ics address next to it is the calendar.
+        Assert.Equal(expected, IcsUrlCalendarSource.NormalizeUrl(pasted).ToString());
+    }
+
+    [Theory]
     [InlineData("not a url")]
     [InlineData("ftp://example.com/cal.ics")]
     [InlineData("file:///c:/cal.ics")]

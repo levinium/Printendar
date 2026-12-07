@@ -128,9 +128,37 @@ public sealed class IcsUrlCalendarSource : IcsSourceBase
             return false;
         }
 
-        normalized = uri;
+        normalized = RewriteOutlookBrowserLink(uri);
         problem = null;
         return true;
+    }
+
+    /// <summary>
+    /// Swaps Outlook's "view in a browser" link for the feed it sits beside.
+    /// </summary>
+    /// <remarks>
+    /// Publishing a calendar in Outlook gives two links that differ only in the last segment:
+    /// <c>.../calendar.html</c> for people and <c>.../calendar.ics</c> for programs. The HTML one
+    /// is the first shown and the one people copy. Fetched by HttpClient it answers
+    /// 417 Expectation Failed whatever headers are sent, which says nothing useful, while the
+    /// same address ending <c>calendar.ics</c> returns the calendar.
+    /// </remarks>
+    private static Uri RewriteOutlookBrowserLink(Uri uri)
+    {
+        const string htmlLeaf = "/calendar.html";
+
+        var path = uri.AbsolutePath;
+
+        if (!path.StartsWith("/owa/calendar/", StringComparison.OrdinalIgnoreCase) ||
+            !path.EndsWith(htmlLeaf, StringComparison.OrdinalIgnoreCase))
+        {
+            return uri;
+        }
+
+        return new UriBuilder(uri)
+        {
+            Path = string.Concat(path.AsSpan(0, path.Length - htmlLeaf.Length), "/calendar.ics"),
+        }.Uri;
     }
 
     protected override async Task<string> ReadContentAsync(CancellationToken cancellationToken)
