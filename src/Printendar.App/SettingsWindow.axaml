@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:updates="clr-namespace:Printendar.App.Updates"
         x:Class="Printendar.App.SettingsWindow"
         Title="Settings"
         Icon="/Assets/printendar.ico"
@@ -44,6 +45,33 @@
 
         <TextBlock Classes="note" Margin="0,8,0,0"
                    Text="This changes the window only. The printed page and the PDF are always black on white, whichever you pick." />
+      </StackPanel>
+
+      <Border Height="1" Background="{DynamicResource CardBorder}" />
+
+      <!-- The same AppUpdate the top bar's "Update to" button reads, so the two always agree. -->
+      <StackPanel DataContext="{x:Static updates:AppUpdate.Current}" x:DataType="updates:AppUpdate">
+        <TextBlock Classes="heading" Text="UPDATES" />
+
+        <StackPanel IsVisible="{Binding CanUpdate}" Spacing="8">
+          <TextBlock Classes="note"
+                     Text="Printendar checks for a newer version when it opens and every few hours, downloads it in the background, and then offers to restart into it." />
+
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Name="CheckForUpdates" Content="Check for Updates" Classes="accent"
+                    IsEnabled="{Binding CanCheck}" IsVisible="{Binding !IsReady}" />
+            <Button Name="RestartToUpdate" Content="{Binding ReadyText}" Classes="accent"
+                    IsVisible="{Binding IsReady}" />
+          </StackPanel>
+
+          <TextBlock Classes="note" Text="{Binding Status}" IsVisible="{Binding HasStatus}" />
+        </StackPanel>
+
+        <StackPanel IsVisible="{Binding !CanUpdate}" Spacing="8">
+          <TextBlock Classes="note"
+                     Text="This copy wasn't installed with Printendar's installer, so it can't update itself. Install the latest version from the releases page once, and it keeps itself up to date from then on." />
+          <Button Name="OpenReleases" Content="Open the Releases Page" HorizontalAlignment="Left" />
+        </StackPanel>
       </StackPanel>
 
       <Border Height="1" Background="{DynamicResource CardBorder}" />

@@ -1,75 +1,186 @@
-# Publish a release when a version tag is pushed.
-#
-#   git tag v0.4.0 && git push origin v0.4.0
-#
-# Releases are built here rather than on a developer's machine, so the artifact
-# people download is demonstrably the one this repository produced. The workflow
-# logs are public and the tag names the exact commit.
-#
-# The tag is checked against <Version> in Directory.Build.props rather than
-# trusted: a mismatch would publish one version as a binary reporting another,
-# and the download page would disagree with the About box forever after.
-name: Release
+name: Packages
 
+# Installers for every platform, made with Velopack (vpk, pinned in .config/dotnet-tools.json).
+# - A push to main builds them as downloadable workflow artifacts (kept 14 days), no release.
+# - A version tag (v0.4.0) also publishes a GitHub release with them; installed copies update
+#   themselves from it. Builds are unsigned (SmartScreen and Gatekeeper warn; the README explains).
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+env:
+  REPO_URL: https://github.com/${{ github.repository }}
+
 jobs:
+  # Tags only: the release the packages are added to. Made once, before the platform jobs, so
+  # they don't race to create it.
+  #
+  # Built here rather than on a developer's machine, so what people download is demonstrably
+  # what this repository produced: the logs are public and the tag names the exact commit.
+  # Published straight away, not as a draft, because installed copies cannot download from a
+  # draft and the update lists below would point them at files they cannot reach.
   release:
+    name: Create the release
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: windows-latest
-
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
 
+      # A mismatch would publish one version as a binary reporting another, and the download
+      # page would disagree with Settings forever after.
       - name: Check the tag matches the version in the build
         shell: pwsh
         run: |
-          $props = [xml](Get-Content Directory.Build.props)
-          $version = $props.Project.PropertyGroup.Version | Where-Object { $_ }
-          $tag = "${{ github.ref_name }}" -replace '^v', ''
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $tag = "$env:GITHUB_REF_NAME" -replace '^v', ''
+          if ($version -ne $tag) { throw "Tag $tag does not match <Version> $version. Bump Directory.Build.props, or retag." }
+          "Version $version matches the tag."
 
-          if ($version -ne $tag) {
-            throw "Tag $tag does not match <Version> $version. Bump Directory.Build.props, or retag."
-          }
-
-          Write-Host "Version $version matches the tag."
-
-      # publish.ps1 runs the whole test suite and refuses to produce anything if
-      # a test fails, so that gate applies to releases too and not only to
-      # somebody remembering to run it.
-      - name: Publish
-        shell: pwsh
-        run: ./publish.ps1
-
-      # The binary is not code-signed, so a checksum published beside it is the
-      # one thing that lets a cautious person confirm they got the file this
-      # workflow built.
-      - name: Checksum
+      # Nothing is released from a commit whose tests fail.
+      - name: Test
         shell: pwsh
         run: |
-          $zip = Get-ChildItem dist -Filter '*.zip' | Select-Object -First 1
-          if (-not $zip) { throw 'publish.ps1 produced no zip.' }
+          dotnet test -c Release --nologo
+          if ($LASTEXITCODE -ne 0) { throw 'Tests failed. Nothing was released.' }
 
-          $hash = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash
-          "$hash  $($zip.Name)" | Out-File -FilePath "$($zip.FullName).sha256" -Encoding ascii
-
-          Write-Host "$($zip.Name)  SHA256: $hash"
-
-      # A draft, so the artifacts can be looked at before anybody can download
-      # them. Publishing is a second, separate, deliberate action.
       - name: Create the release
-        uses: softprops/action-gh-release@v3
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --title "Printendar ${GITHUB_REF_NAME#v}" --notes \
+            "Unsigned build: Windows SmartScreen and macOS Gatekeeper will warn before the first run. Installed copies update themselves."
+
+  package:
+    name: Package ${{ matrix.rid }}
+    needs: release
+    # Runs on pushes too, when the release job is skipped.
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Windows builds come from the -windows framework, or they ship without the real
+          # print dialog and Print falls back to opening a PDF viewer.
+          - { os: windows-latest, rid: win-x64, tfm: net10.0-windows, exe: Printendar.exe }
+          - { os: windows-latest, rid: win-arm64, tfm: net10.0-windows, exe: Printendar.exe }
+          - { os: macos-latest, rid: osx-arm64, tfm: net10.0, exe: Printendar }
+          - { os: macos-latest, rid: osx-x64, tfm: net10.0, exe: Printendar }
+          - { os: ubuntu-latest, rid: linux-x64, tfm: net10.0, exe: Printendar }
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
         with:
-          draft: true
-          generate_release_notes: true
-          files: |
-            dist/*.zip
-            dist/*.sha256
+          dotnet-version: '10.0.x'
+
+      - name: Restore vpk
+        run: dotnet tool restore
+
+      # The tag's number for a release; otherwise the project's version marked as a CI build.
+      - name: Version
+        id: version
+        run: |
+          if ("$env:GITHUB_REF" -like 'refs/tags/v*') { $v = "$env:GITHUB_REF_NAME".Substring(1) }
+          else {
+            $base = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+            $v = "$base-ci.$env:GITHUB_RUN_NUMBER"
+          }
+          "value=$v" >> $env:GITHUB_OUTPUT
+          "Version $v"
+
+      - name: Publish
+        run: |
+          dotnet publish src/Printendar.App/Printendar.App.csproj -c Release -f ${{ matrix.tfm }} -r ${{ matrix.rid }} --self-contained -o publish -p:Version=${{ steps.version.outputs.value }} -p:DebugType=none -p:DebugSymbols=false
+          if ($LASTEXITCODE -ne 0) { throw "publish failed" }
+          # libSkiaSharp.pdb (about 89 MB) rides along through NativeCopyLocalItems; nobody needs it.
+          Get-ChildItem publish -Recurse -Filter *.pdb | Remove-Item -Force
+
+      # The previous release, so this one can include a small update (delta) from it.
+      - name: Previous release
+        if: startsWith(github.ref, 'refs/tags/v')
+        continue-on-error: true
+        run: dotnet vpk download github --repoUrl $env:REPO_URL --channel ${{ matrix.rid }} --pre --token ${{ github.token }} -o releases
+
+      - name: Pack
+        run: |
+          $icon = switch ($env:RUNNER_OS) { 'Windows' { 'assets/printendar.ico' } 'macOS' { 'assets/printendar.icns' } default { 'assets/printendar-256.png' } }
+          $extra = switch ($env:RUNNER_OS) { 'macOS' { @('--bundleId', 'io.github.levinium.printendar') } 'Linux' { @('--categories', 'Office;Calendar') } default { @() } }
+          dotnet vpk pack --packId Printendar --packVersion ${{ steps.version.outputs.value }} --packDir publish --mainExe ${{ matrix.exe }} `
+            --packTitle Printendar --packAuthors levinium --icon $icon --channel ${{ matrix.rid }} --runtime ${{ matrix.rid }} -o releases @extra
+          if ($LASTEXITCODE -ne 0) { throw "vpk pack failed" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: printendar-${{ steps.version.outputs.value }}-${{ matrix.rid }}
+          path: releases/*
+          retention-days: 14
+
+      - name: Add to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: dotnet vpk upload github --repoUrl $env:REPO_URL --channel ${{ matrix.rid }} --tag $env:GITHUB_REF_NAME --merge --publish --token ${{ github.token }} -o releases
+
+  # Tags only: installed copies read the release lists (releases.<rid>.json) from the updates
+  # branch, so their checks don't count as release downloads; packages still come from the
+  # releases. Each list is merged into the branch's copy (same file name: this release's entry wins).
+  feed:
+    name: Publish the update lists
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: printendar-*
+          path: packs
+          merge-multiple: true
+
+      - name: Merge into the updates branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if ! git clone --depth 1 --branch updates "$remote" feed; then
+            git init -b updates feed
+            git -C feed remote add origin "$remote"
+          fi
+          python3 - <<'EOF'
+          import glob, json, os
+          for path in sorted(glob.glob('packs/releases.*.json')):
+              target = os.path.join('feed', os.path.basename(path))
+              new = json.load(open(path, encoding='utf-8-sig'))
+              old = json.load(open(target, encoding='utf-8-sig')) if os.path.exists(target) else {'Assets': []}
+              names = {a['FileName'] for a in new['Assets']}
+              new['Assets'] = [a for a in old['Assets'] if a['FileName'] not in names] + new['Assets']
+              json.dump(new, open(target, 'w', encoding='utf-8'), indent=2)
+              print(os.path.basename(path), len(new['Assets']), 'entries')
+          EOF
+          cd feed
+          git add releases.*.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Update lists for ${GITHUB_REF_NAME}" || exit 0
+          git push origin updates
+
+      # The builds are not code-signed, so a checksum published beside them is the one thing
+      # that lets a cautious person confirm they have the file this workflow built.
+      - name: Checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd packs
+          sha256sum *Setup.exe *Setup.pkg *Portable.zip *.AppImage > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "${GITHUB_REF_NAME}" SHA256SUMS.txt --repo "${GITHUB_REPOSITORY}" --clobber

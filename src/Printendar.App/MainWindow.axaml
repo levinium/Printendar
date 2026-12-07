@@ -3,6 +3,7 @@
         xmlns:controls="clr-namespace:Printendar.App.Controls"
         xmlns:vm="clr-namespace:Printendar.App"
         xmlns:src="clr-namespace:Printendar.App.Sources"
+        xmlns:updates="clr-namespace:Printendar.App.Updates"
         xmlns:paper="clr-namespace:Printendar.Core.Paper;assembly=Printendar.Core"
         x:Class="Printendar.App.MainWindow"
         x:DataType="vm:MainViewModel"
@@ -122,6 +123,13 @@
                    Text="{Binding MonthTitle}"
                    FontSize="20" FontWeight="SemiBold"
                    VerticalAlignment="Center" Margin="16,0,0,0" />
+        <!-- A newer Printendar is downloaded and ready: one click restarts into it. Sits in the
+             stretching column so appearing does not move Save or Print. -->
+        <Button Grid.Column="3" Name="InstallUpdate" Classes="accent"
+                HorizontalAlignment="Right" Margin="0,0,16,0"
+                DataContext="{x:Static updates:AppUpdate.Current}" x:DataType="updates:AppUpdate"
+                IsVisible="{Binding IsReady}" Content="{Binding ReadyText}"
+                ToolTip.Tip="A newer Printendar is downloaded. Restart to install it." />
         <Button Grid.Column="4" Name="SavePdf" Content="Save as PDF" Margin="0,0,8,0" />
         <Button Grid.Column="5" Name="Print" Content="Print" Classes="accent" />
 

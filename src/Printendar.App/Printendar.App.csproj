@@ -39,6 +39,7 @@
       ISkiaSharpApiLeaseFeature lives in this assembly.
     -->
     <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="Velopack" />
   </ItemGroup>
 
   <ItemGroup>

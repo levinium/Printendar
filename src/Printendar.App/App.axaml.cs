@@ -53,6 +53,9 @@ public partial class App : Application
                 SampleCalendar.Calendars);
 
             desktop.MainWindow = new MainWindow(model);
+
+            // Not in the headless tests: they build their own window and never reach here.
+            Updates.UpdateChecker.Start();
         }
 
         base.OnFrameworkInitializationCompleted();

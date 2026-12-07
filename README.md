@@ -16,11 +16,23 @@ one page instead of spilling onto two.
 
 ## Download
 
-**[Download Printendar-v0.3.0-win-x64.zip](https://github.com/levinium/Printendar/releases/download/v0.3.0/Printendar-v0.3.0-win-x64.zip)** (61 MB)
+Get the file for your system from the **[latest release](https://github.com/levinium/Printendar/releases/latest)**:
 
-Unzip it anywhere and run `Printendar.exe`. That is the whole installation. No setup step, no
-admin prompt, no registry entry: the .NET runtime it needs is inside the folder. Delete the
-folder and it is gone. You need 64-bit Windows and nothing else.
+| System | File |
+|---|---|
+| Windows (most PCs) | `Printendar-win-x64-Setup.exe` |
+| Windows on ARM | `Printendar-win-arm64-Setup.exe` |
+| Mac with Apple silicon | `Printendar-osx-arm64-Setup.pkg` |
+| Intel Mac | `Printendar-osx-x64-Setup.pkg` |
+| Linux | `Printendar-linux-x64.AppImage` |
+
+The installer needs no admin prompt and puts Printendar in your own profile, with the .NET
+runtime it needs inside. **Installed copies update themselves:** Printendar checks for a newer
+version when it opens and every few hours, downloads it in the background, and shows an
+**Update to** button that restarts into it. Settings has a **Check for Updates** button too.
+
+Windows and macOS also have a `Portable.zip` for running without installing. A portable copy
+does not update itself.
 
 Windows SmartScreen will warn that the app is unsigned. Choose **More info** then **Run
 anyway**, or read the source and build it yourself with `./publish.ps1`.
@@ -148,10 +160,10 @@ always black on white.
 - Only the month view. A week, an agenda and a tri-fold are planned.
 - A multi-day event repeats as a chip on each day it covers, rather than drawing as one
   spanning bar.
-- No macOS or Linux download. Both build from the same source, and CI now opens the real
-  window headlessly on all three platforms, but nobody has yet watched it run on a desktop
-  that is not Windows. macOS has a second obstacle: unsigned apps there are blocked rather
-  than merely warned about, which takes a paid developer account to solve.
+- The macOS and Linux downloads are untested. Both are built from the same source, and CI
+  opens the real window headlessly on all three platforms, but nobody has yet watched it run
+  on a desktop that is not Windows. macOS has a second obstacle: unsigned apps there are
+  blocked rather than merely warned about, which takes a paid developer account to solve.
 - Nothing reminds you that a published link has gone stale at the publisher's end. Printendar
   fetches the current copy before every print, but how current the publisher keeps that copy
   is theirs to decide, and typically runs behind the live calendar.

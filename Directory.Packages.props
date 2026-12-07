@@ -53,6 +53,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!--
+      Installer and self-update. Keep this equal to the vpk tool in .config/dotnet-tools.json:
+      the packages vpk writes are read by this library, and the two are released together.
+    -->
+    <PackageVersion Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageVersion Include="coverlet.collector" Version="6.0.4" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />

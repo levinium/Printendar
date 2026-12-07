@@ -8,6 +8,11 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- An installer for every platform, and self-update. Installed copies check for a newer release
+  when they open and every few hours, download it in the background, and offer an **Update to**
+  button that restarts into it; Settings has **Check for Updates**. Releases are built by the
+  Packages workflow from a version tag. A copy unzipped from an older release cannot update
+  itself; install once and it keeps itself current from then on.
 - Printing on macOS and Linux, through CUPS. Those platforms used to write a PDF and open it
   in whatever viewer the desktop had, leaving that viewer's scale setting to decide the
   result, which for a layout measured against the paper destroys the only guarantee the
@@ -19,7 +24,12 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `publish-mac.ps1`, which wraps the macOS build in a proper `.app` bundle with an icon.
   It does not sign or notarize.
 
+### Changed
+- Start times print as `9am` and `3:45pm` rather than `9a` and `3:45p`.
+
 ### Fixed
+- Pasting the browser link Outlook gives a published calendar (`.../calendar.html`) failed with
+  "417 ExpectationFailed". Printendar now swaps it for the feed beside it (`.../calendar.ics`).
 - Unticking a calendar did not survive a restart. Turning the only one off wrote an empty
   list, and an empty list read back as "never chosen", which ticks the default again. Null
   and empty are now different things: null is silence, empty is a decision.

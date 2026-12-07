@@ -42,6 +42,7 @@ public partial class MainWindow : Window
         this.FindControl<Button>("AddLink")!.Click += OnAddLink;
         this.FindControl<Button>("AddFile")!.Click += OnAddFile;
         this.FindControl<Button>("OpenSettings")!.Click += OnOpenSettings;
+        this.FindControl<Button>("InstallUpdate")!.Click += (_, _) => Updates.AppUpdate.Current.Restart();
 
         // Hidden rather than shown empty when the build carries no version. A label with
         // nothing in it beside the settings button reads as something failing to load.

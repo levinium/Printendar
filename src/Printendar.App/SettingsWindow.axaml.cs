@@ -59,6 +59,15 @@ public partial class SettingsWindow : Window
 
         this.FindControl<Button>("OpenRepository")!.Click += (_, _) =>
             Open("https://github.com/levinium/Printendar");
+
+        this.FindControl<Button>("CheckForUpdates")!.Click += async (_, _) =>
+            await Updates.AppUpdate.Current.CheckAsync();
+
+        this.FindControl<Button>("RestartToUpdate")!.Click += (_, _) =>
+            Updates.AppUpdate.Current.Restart();
+
+        this.FindControl<Button>("OpenReleases")!.Click += (_, _) =>
+            Open(Updates.AppUpdate.ReleasesPage);
     }
 
     /// <summary>Whether anything was changed, so the caller can take it on board.</summary>
