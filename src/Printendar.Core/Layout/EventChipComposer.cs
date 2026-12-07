@@ -128,9 +128,10 @@ public static class EventChipComposer
     /// Formats a start time as compactly as it can be read.
     /// </summary>
     /// <remarks>
-    /// A day cell on a landscape Letter sheet is about 100 points wide, so "9a" instead of
+    /// A day cell on a landscape Letter sheet is about 100 points wide, so "9am" instead of
     /// "9:00 AM" is the difference between a title fitting on one line and taking two, across
-    /// every timed event on the page.
+    /// every timed event on the page. A bare "a" or "p" saved one more character but read as
+    /// a typo.
     /// </remarks>
     private static string FormatTime(DateTimeOffset start, TimeFormat format, CultureInfo culture)
     {
@@ -140,7 +141,7 @@ public static class EventChipComposer
         }
 
         var hour = start.Hour % 12 == 0 ? 12 : start.Hour % 12;
-        var suffix = start.Hour < 12 ? "a" : "p";
+        var suffix = start.Hour < 12 ? "am" : "pm";
 
         return start.Minute == 0
             ? $"{hour}{suffix}"

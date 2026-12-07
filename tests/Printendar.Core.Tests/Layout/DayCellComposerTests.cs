@@ -210,7 +210,21 @@ public class DayCellComposerTests
         var placement = Fill([Timed("Standup", 9, 30)], availableHeight: 200f, availableWidth: 300f, style: style);
 
         var chip = Assert.Single(placement.Chips);
-        Assert.Contains("9:30", string.Join(" ", chip.Text.Lines), StringComparison.Ordinal);
+        Assert.Contains("9:30am", string.Join(" ", chip.Text.Lines), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(9, 0, "9am Standup")]
+    [InlineData(12, 0, "12pm Standup")]
+    [InlineData(0, 15, "12:15am Standup")]
+    [InlineData(15, 45, "3:45pm Standup")]
+    public void Spells_out_am_and_pm(int hour, int minute, string expected)
+    {
+        var style = Style() with { ShowStartTime = true };
+
+        var placement = Fill([Timed("Standup", hour, minute)], availableHeight: 200f, availableWidth: 300f, style: style);
+
+        Assert.Equal(expected, string.Join(" ", Assert.Single(placement.Chips).Text.Lines));
     }
 
     [Fact]
